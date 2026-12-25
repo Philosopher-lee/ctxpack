@@ -75,6 +75,30 @@ class TestCtxPack(unittest.TestCase):
             self.assertIn("keep.py", res.included_files)
             self.assertNotIn("hidden", res.content)
 
+    def test_gitignore_negation_rules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".gitignore").write_text(
+                "*.log\n!important.log\ndocs/*\n!docs/keep.md\n"
+                "later.txt\n!later.txt\nlater.txt\n",
+                encoding="utf-8",
+            )
+            for name in ("debug.log", "important.log", "later.txt", "keep.py"):
+                (root / name).write_text("x = 1\n", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "drop.md").write_text("drop\n", encoding="utf-8")
+            (root / "docs" / "keep.md").write_text("keep\n", encoding="utf-8")
+
+            res = pack_directory(root)
+            self.assertNotIn("debug.log", res.included_files)
+            self.assertIn("important.log", res.included_files)
+            self.assertNotIn("docs/drop.md", res.included_files)
+            self.assertIn("docs/keep.md", res.included_files)
+            # The last matching pattern decides, so a later plain
+            # pattern re-excludes a previously negated file.
+            self.assertNotIn("later.txt", res.included_files)
+            self.assertIn("keep.py", res.included_files)
+
     def test_env_files_excluded_by_default(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

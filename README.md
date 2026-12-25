@@ -6,7 +6,7 @@ Requires Python 3.10 or newer (tested on 3.10–3.13 in CI).
 
 ## Features
 
-- **`.gitignore` Aware**: Automatically skips `.git`, `node_modules`, `.venv`, binary files, and `.gitignore` entries (including directory rules such as `secret/`).
+- **`.gitignore` Aware**: Automatically skips `.git`, `node_modules`, `.venv`, binary files, and `.gitignore` entries (including directory rules such as `secret/` and negation rules such as `!important.log`).
 - **Secret Redaction**: Redacts common API keys (`sk-...`, `ghp_...`, `AKIA...`) and generic assignments such as `PASSWORD=...`, `API_KEY=...`, `SECRET=...`, and `TOKEN=...` before pasting code into prompts. `.env*` files are excluded by default (template files such as `.env.example` are kept, with their values still redacted).
 - **Token Budget Control**: Cap output with `--max-tokens`; the header counts against the budget, so the estimated output size stays within it.
 - **Markdown or XML**: Export clean fenced Markdown or `<file path="...">` XML tags.

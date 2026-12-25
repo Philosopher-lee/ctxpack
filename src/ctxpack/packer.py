@@ -138,8 +138,11 @@ def _load_gitignore_patterns(root: Path) -> list[str]:
     patterns: list[str] = []
     for raw in gitignore.read_text(encoding="utf-8", errors="ignore").splitlines():
         line = raw.strip()
-        if not line or line.startswith("#") or line.startswith("!"):
+        if not line or line.startswith("#"):
             continue
+        # ``\!`` and ``\#`` escape a literal leading character.
+        if line.startswith(("\\!", "\\#")):
+            line = line[1:]
         patterns.append(line)
     return patterns
 
@@ -189,7 +192,17 @@ def _is_ignored(rel_path: Path, patterns: list[str]) -> bool:
     name = rel_path.name.lower()
     if name.startswith(".env") and name not in _ENV_TEMPLATE_NAMES:
         return True
-    return any(_matches_gitignore(rel_path, pat) for pat in patterns)
+    # Negation (``!pattern``) re-includes a path an earlier pattern
+    # excluded; as in git, the last matching pattern decides. The
+    # built-in exclusions above (default dirs, binaries, ``.env``)
+    # are safety defaults and cannot be negated back in.
+    ignored = False
+    for pat in patterns:
+        negated = pat.startswith("!")
+        core = pat[1:] if negated else pat
+        if core and _matches_gitignore(rel_path, core):
+            ignored = not negated
+    return ignored
 
 
 def pack_directory(
